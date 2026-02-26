@@ -9,6 +9,8 @@ import os
 import yaml
 from typing import Any, Type, Dict, Tuple
 
+FORGE_DEFAULT_BASE_URL = "https://api.forge.tensorblock.co/v1"
+
 
 def get_api_keys(secrets_path: str = "mcp_agent.secrets.yaml") -> Dict[str, str]:
     """
@@ -21,6 +23,7 @@ def get_api_keys(secrets_path: str = "mcp_agent.secrets.yaml") -> Dict[str, str]
     - GOOGLE_API_KEY or GEMINI_API_KEY
     - ANTHROPIC_API_KEY
     - OPENAI_API_KEY
+    - FORGE_API_KEY (OpenAI-compatible fallback)
 
     Args:
         secrets_path: Path to the secrets YAML file
@@ -33,22 +36,27 @@ def get_api_keys(secrets_path: str = "mcp_agent.secrets.yaml") -> Dict[str, str]
         with open(secrets_path, "r", encoding="utf-8") as f:
             secrets = yaml.safe_load(f) or {}
 
+    google_config = secrets.get("google") or {}
+    anthropic_config = secrets.get("anthropic") or {}
+    openai_config = secrets.get("openai") or {}
+
     # Config file takes priority, env vars are fallback only
     return {
         "google": (
-            secrets.get("google", {}).get("api_key", "")
+            google_config.get("api_key", "")
             or os.environ.get("GOOGLE_API_KEY")
             or os.environ.get("GEMINI_API_KEY")
             or ""
         ).strip(),
         "anthropic": (
-            secrets.get("anthropic", {}).get("api_key", "")
+            anthropic_config.get("api_key", "")
             or os.environ.get("ANTHROPIC_API_KEY")
             or ""
         ).strip(),
         "openai": (
-            secrets.get("openai", {}).get("api_key", "")
+            openai_config.get("api_key", "")
             or os.environ.get("OPENAI_API_KEY")
+            or os.environ.get("FORGE_API_KEY")
             or ""
         ).strip(),
     }
@@ -62,6 +70,8 @@ def load_api_config(secrets_path: str = "mcp_agent.secrets.yaml") -> Dict[str, A
     - GOOGLE_API_KEY or GEMINI_API_KEY
     - ANTHROPIC_API_KEY
     - OPENAI_API_KEY
+    - FORGE_API_KEY (used as OpenAI-compatible fallback)
+    - FORGE_API_BASE (optional Forge base URL override)
 
     Args:
         secrets_path: Path to the secrets YAML file
@@ -75,13 +85,31 @@ def load_api_config(secrets_path: str = "mcp_agent.secrets.yaml") -> Dict[str, A
         with open(secrets_path, "r", encoding="utf-8") as f:
             config = yaml.safe_load(f) or {}
 
+    openai_config = config.get("openai") or {}
+    explicit_openai_key = (openai_config.get("api_key", "") or "").strip()
+    openai_env_key = (os.environ.get("OPENAI_API_KEY") or "").strip()
+
     # Get keys with env var override
     keys = get_api_keys(secrets_path)
 
     # Merge into config structure
     for provider, key in keys.items():
         if key:
-            config.setdefault(provider, {})["api_key"] = key
+            provider_config = config.get(provider) or {}
+            provider_config["api_key"] = key
+            config[provider] = provider_config
+
+    # If no explicit OpenAI key is configured, allow FORGE_API_KEY as OpenAI fallback.
+    # This preserves existing OpenAI/OpenRouter behavior when OPENAI_API_KEY is provided.
+    forge_key = (os.environ.get("FORGE_API_KEY") or "").strip()
+    if forge_key and not explicit_openai_key and not openai_env_key:
+        openai_config = config.get("openai") or {}
+        forge_base_url = (
+            os.environ.get("FORGE_API_BASE") or FORGE_DEFAULT_BASE_URL
+        ).strip() or FORGE_DEFAULT_BASE_URL
+        openai_config["api_key"] = forge_key
+        openai_config["base_url"] = forge_base_url
+        config["openai"] = openai_config
 
     return config
 

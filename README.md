@@ -674,6 +674,16 @@ google:
   api_key: "your_google_api_key"     # For Gemini models
 ```
 
+For Forge (OpenAI-compatible), you can use environment variables:
+
+```bash
+export FORGE_API_KEY="your_forge_api_key"
+# Optional override (defaults to https://api.forge.tensorblock.co/v1)
+export FORGE_API_BASE="https://api.forge.tensorblock.co/v1"
+```
+
+When using Forge, keep `llm_provider: "openai"` and set the OpenAI model to `Provider/model-name` (for example: `OpenAI/gpt-4o-mini`).
+
 #### 🤖 LLM Provider *(optional)*
 
 Edit `mcp_agent.config.yaml` to choose your preferred LLM provider (line ~106):

@@ -24,7 +24,7 @@ from dataclasses import dataclass, asdict
 from typing import List, Dict, Any
 
 # MCP Agent imports for LLM
-from utils.llm_utils import get_preferred_llm_class, get_default_models
+from utils.llm_utils import get_preferred_llm_class, get_default_models, load_api_config
 
 
 @dataclass
@@ -280,12 +280,9 @@ class CodeIndexer:
         return logger
 
     def _load_api_config(self) -> Dict[str, Any]:
-        """Load API configuration from YAML file"""
+        """Load API configuration with environment variable override."""
         try:
-            import yaml
-
-            with open(self.config_path, "r", encoding="utf-8") as f:
-                return yaml.safe_load(f)
+            return load_api_config(self.config_path)
         except Exception as e:
             # Create a basic logger for this error since self.logger doesn't exist yet
             print(f"Warning: Failed to load API config from {self.config_path}: {e}")
