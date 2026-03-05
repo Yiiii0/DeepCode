@@ -173,6 +173,7 @@ class ProvidersConfig(BaseModel):
     gemini: ProviderConfig = Field(default_factory=ProviderConfig)
     moonshot: ProviderConfig = Field(default_factory=ProviderConfig)
     aihubmix: ProviderConfig = Field(default_factory=ProviderConfig)  # AiHubMix API gateway
+    forge: ProviderConfig = Field(default_factory=ProviderConfig)  # Forge API gateway
 
 
 class GatewayConfig(BaseModel):

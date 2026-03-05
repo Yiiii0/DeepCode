@@ -99,6 +99,23 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         strip_model_prefix=True,  # anthropic/claude-3 → claude-3 → openai/claude-3
         model_overrides=(),
     ),
+    # Forge: OpenAI-compatible gateway (provider/model).
+    ProviderSpec(
+        name="forge",
+        keywords=("forge",),
+        env_key="OPENAI_API_KEY",  # OpenAI-compatible
+        display_name="Forge",
+        litellm_prefix="openai",  # → openai/{provider/model}
+        skip_prefixes=(),
+        env_extras=(),
+        is_gateway=True,
+        is_local=False,
+        detect_by_key_prefix="",
+        detect_by_base_keyword="forge",
+        default_api_base="",
+        strip_model_prefix=False,
+        model_overrides=(),
+    ),
     # === Standard providers (matched by model-name keywords) ===============
     # Anthropic: LiteLLM recognizes "claude-*" natively, no prefix needed.
     ProviderSpec(
