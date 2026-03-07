@@ -173,6 +173,11 @@ class ProvidersConfig(BaseModel):
     gemini: ProviderConfig = Field(default_factory=ProviderConfig)
     moonshot: ProviderConfig = Field(default_factory=ProviderConfig)
     aihubmix: ProviderConfig = Field(default_factory=ProviderConfig)  # AiHubMix API gateway
+    forge: ProviderConfig = Field(
+        default_factory=lambda: ProviderConfig(
+            api_base="https://api.forge.tensorblock.co/v1"
+        )
+    )  # Forge OpenAI-compatible gateway
 
 
 class GatewayConfig(BaseModel):
